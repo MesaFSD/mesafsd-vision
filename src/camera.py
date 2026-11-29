@@ -1,4 +1,5 @@
 
+
 import depthai as dai
 from depthai_nodes.node import ParsingNeuralNetwork
 
@@ -8,42 +9,31 @@ class YoloPPipeline:
 
     def __init__(self):
         self.pipeline = None
-        self.queues = None
+        self.nn = None
 
-    def start(self):
+    def build(self):
         self.pipeline = dai.Pipeline()
 
-        # 1. Initialize the RGB camera
+        # Create RGB camera
         camera = self.pipeline.create(
             dai.node.Camera
         ).build()
 
-        # 2. Load YOLO-P and its output parsers
+        # Load YOLO-P
         model = dai.NNModelDescription(self.MODEL)
 
-        nn = self.pipeline.create(
+        # Store NN as an instance attribute
+        self.nn = self.pipeline.create(
             ParsingNeuralNetwork
         ).build(camera, model, fps=10)
 
-        # 3. Create synchronized output queue
-        self.queues = nn.outputs.createOutputQueue()
-
-        # 4. Start inference
+    def start(self):
         self.pipeline.start()
-
-    def get_results(self):
-        """Return detections, drivable area, lane lines."""
-        group = self.queues.get()
-
-        return {
-            "detections": group["0"],
-            "drivable_area": group["1"],
-            "lane_lines": group["2"],
-        }
 
     def is_running(self):
         return self.pipeline.isRunning()
 
     def stop(self):
-        if self.pipeline:
+        if self.pipeline is not None:
             self.pipeline.stop()
+
